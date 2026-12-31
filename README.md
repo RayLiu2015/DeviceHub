@@ -1,13 +1,21 @@
 # 栖居 · DeviceHub
 
-在 Mac 菜单栏看家里的设备和车辆。栖居可以独立扫码登录米家，按家庭、房间或收藏查找设备，也可选接入 Tesla Fleet API 查看车况。窗口、`qiju` 命令行和本机 MCP 共用米家登录状态与逐台授权。
+在 Mac 菜单栏查看米家设备和 Tesla 车况。栖居可以独立扫码登录米家。你可以在窗口里按房间查找设备，也可以让本机 Agent 查询状态。每台设备默认只读，控制权限由你在窗口里逐台开启。
+
+[从源码运行](#在-mac-上运行) · [连接米家](#连接米家) · [Agent 与 MCP](#让本机-agent-访问米家) · [Tesla 只读接入](#查看-tesla-车况) · [栖系列](#同系列应用)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="Docs/overview-dark.png">
   <img src="Docs/overview.png" alt="栖居总览。顶部展示演示车辆的最近上报，下方按房间浏览灯、加湿器和其他模拟设备。" width="936">
 </picture>
 
-截图由合成样本生成。栖居是独立开发的非官方客户端。使用前请确认有权访问对应设备，了解相关平台的使用条款。
+*截图使用模拟设备和车辆。栖居是独立开发的非官方客户端。使用前请确认有权访问相应设备，并了解平台服务条款。*
+
+| 入口 | 米家 | Tesla |
+| --- | --- | --- |
+| 菜单栏和窗口 | 扫码登录、查看属性、授予或收回控制权限 | 设置只读授权、查看车况 |
+| `qiju` 命令行 | 查清单、读属性、预览或提交已授权的操作 | 默认查最近上报，指定在线车辆后可实时查询 |
+| 本机 MCP | 查设备、设收藏和别名，按授权调整属性 | 不提供车辆工具 |
 
 ## 在 Mac 上运行
 
@@ -21,7 +29,12 @@ cd DeviceHub
 open ".build/栖居.app"
 ```
 
-应用驻留在菜单栏。关闭窗口后可点双页图标再次打开。想先离线体验，构建后可执行 `./Scripts/demo.sh`，再打开 `.build/ui-test/栖居测试.app`。演示包只操作模拟加湿器，不连接真实设备。
+应用驻留在菜单栏。关闭窗口后可点双页图标再次打开。只想体验时，构建完成后可以跳过上面最后一行，改用下面的演示包。无需扫码或车辆令牌，所有操作都针对模拟加湿器。
+
+```sh
+./Scripts/demo.sh
+open ".build/ui-test/栖居测试.app"
+```
 
 **安装或更新**　先从菜单栏退出栖居，再执行以下命令。安装到 `~/Applications/栖居.app`，命令行入口为 `~/.local/bin/qiju`。如有其他同名应用或命令，安装脚本会停止。升级会在 `.build/previous-*/` 保留旧应用压缩包。
 
@@ -57,6 +70,8 @@ qiju set mi-000000000000 humidifier.target-humidity 50
 
 ## 让本机 Agent 访问米家
 
+窗口、命令行和 MCP 共用米家登录状态与逐台授权。扫码、授予或收回设备控制权限都在栖居窗口完成。
+
 `qiju mcp` 通过标准输入输出提供服务，不监听网络端口。将 MCP 客户端的程序设为 `qiju` 的绝对路径，参数为 `mcp`。例如使用 Codex CLI 时，可以在安装后注册并检查服务。
 
 ```sh
@@ -71,7 +86,13 @@ codex mcp add qiju-mijia -- "$HOME/.local/bin/qiju" mcp
 | `set_favorite`、`set_alias` | 修改本机收藏、别名。 |
 | `set_property` | 默认预览。提交需已有设备权限、完整设备短 ID、`expect` 和 `apply=true`。 |
 
-MCP 不提供扫码、权限变更或车辆查询。**只连接你信任的 Agent**。传给客户端的结果可能包含房间名和设备状态，客户端也可能把它们发送给模型。请让 Agent 在执行前取得你的确认。只想查询时请保持设备只读。
+首次连接可以先试一次只读查询。
+
+> 查一下客厅加湿器现在的目标湿度，告诉我读取时间和来源。只查询，不修改。若有多台同名设备，先让我选。
+
+`list_devices` 的 `savedTime` 表示清单保存时间。查询当前属性时，请用短 ID 调用 `get_device_state`，查看结果中的 `time` 和 `via`。读不到时请报告原因，避免把上次的在线标记当成当前状态。
+
+**只连接你信任的 Agent。** 客户端可能把房间名和设备状态发送给模型。需要控制时，先核对具体设备、原值和目标值，要求 Agent 在你确认后再提交。只想查询时请保持设备只读。
 
 ## 查看 Tesla 车况
 
@@ -97,4 +118,12 @@ MCP 不提供扫码、权限变更或车辆查询。**只连接你信任的 Agen
 
 ## 同系列应用
 
-[栖集](https://github.com/RayLiu2015/StewardSync) · [栖笺](https://github.com/RayLiu2015/Dayleaf) · [栖墨](https://github.com/RayLiu2015/Sprout) · [栖匣](https://github.com/RayLiu2015/AppShelf)
+**栖系列**是一组围绕个人 AI Agent 设计的应用。每款都可以单独使用。
+
+| 应用 | 日常使用 | 和 Agent 配合 |
+| --- | --- | --- |
+| [栖集](https://github.com/RayLiu2015/StewardSync) | 从 iPhone 收资料，用 Apple Watch 录音 | 按会话读取腕记已输出的转写和标记 |
+| [栖笺](https://github.com/RayLiu2015/Dayleaf) | 把待办贴在 Mac 桌面上 | 先查工作便笺索引，按日期读取正文 |
+| [栖墨](https://github.com/RayLiu2015/Sprout) | 写草稿、搜全文、整理代码 | 复制单篇引用，读取标为「AI 可读」的草稿 |
+| [栖匣](https://github.com/RayLiu2015/AppShelf) | 集中打开应用、网站和游戏 | 查找 Agent 做的作品，管理本机 Codex 任务 |
+| **栖居** | 在菜单栏看米家设备和车况 | 用 MCP 查询米家，逐台授权后才能控制 |
